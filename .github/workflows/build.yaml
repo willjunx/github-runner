@@ -1,0 +1,30 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    # Native arm64: the image runs on a Raspberry Pi.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      # Tags: <runner version> (moves) and <runner version>-<commit> (immutable, what deploys pin).
+      - name: Build and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^ARG RUNNER_VERSION=//p' Containerfile)
+          image=ghcr.io/${{ github.repository }}
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker build -t "$image:$version" -t "$image:$version-${GITHUB_SHA::7}" .
+          docker push --all-tags "$image"
+          echo "Pushed $image:$version-${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
