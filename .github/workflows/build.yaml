@@ -25,6 +25,6 @@ jobs:
           version=$(sed -n 's/^ARG RUNNER_VERSION=//p' Containerfile)
           image=ghcr.io/${{ github.repository }}
           echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker build -t "$image:$version" -t "$image:$version-${GITHUB_SHA::7}" .
+          docker build -f Containerfile -t "$image:$version" -t "$image:$version-${GITHUB_SHA::7}" .
           docker push --all-tags "$image"
           echo "Pushed $image:$version-${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
